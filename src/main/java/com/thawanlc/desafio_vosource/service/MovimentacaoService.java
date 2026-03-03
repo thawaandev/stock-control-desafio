@@ -1,6 +1,8 @@
 package com.thawanlc.desafio_vosource.service;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -28,6 +30,8 @@ public class MovimentacaoService {
     @Autowired
     private ProductRepository productRepository;
 
+    private List<Movimentacao> movimentacoes = new ArrayList<>();
+
     @PreAuthorize("hasRole('OPERADOR')")
     public MovimentacaoResponse entrada(Long productId, @Valid MovimentacaoRequest request) {
 
@@ -39,7 +43,7 @@ public class MovimentacaoService {
         m.setTipoMovimento(TipoMovimentacao.ENTRADA);
         m.setQuantidade(request.quantidade());
         m.setDataMovimento(LocalDate.now());
-        m.setDocumento(request.documento());
+        if(request.documento().equals(TipoMovimentacao.ENTRADA) || request.documento().equals(TipoMovimentacao.SAIDA)) m.setDocumento(request.documento());
 
 
         movimentacaoRepository.saveAndFlush(m);
@@ -57,7 +61,7 @@ public class MovimentacaoService {
         m.setTipoMovimento(TipoMovimentacao.SAIDA);
         m.setQuantidade(request.quantidade());
         m.setDataMovimento(LocalDate.now());
-        m.setDocumento(request.documento());
+        if(request.documento().equals(TipoMovimentacao.ENTRADA) || request.documento().equals(TipoMovimentacao.SAIDA)) m.setDocumento(request.documento());
 
         movimentacaoRepository.saveAndFlush(m);
         return MovimentacaoMapper.toResponse(m);
@@ -66,19 +70,32 @@ public class MovimentacaoService {
     @PreAuthorize("hasRole('GERENTE')")
     public MovimentacaoResponse attMov(User user, Long productId, @Valid MovimentacaoUpdate update) {
 
-        if(user.getRole() != Role.GERENTE) {
+        if(!Role.GERENTE.equals(user.getRole())) {
             throw new RuntimeException("Sem permissão suficiente");
         }
 
         Movimentacao m = movimentacaoRepository.findById(productId).orElseThrow(
             () -> new RuntimeException("ID de Movimentação não encontrado."));
 
-        m.setTipoMovimento(update.tipoMovimento());
+        if(update.tipoMovimento().equals(TipoMovimentacao.AJUSTE_ENTRADA) || update.tipoMovimento().equals(TipoMovimentacao.AJUSTE_SAIDA)) m.setTipoMovimento(update.tipoMovimento());
         m.setDataMovimento(LocalDate.now());
-        m.setDocumento(update.documento());
+        if(update.documento().equals(TipoMovimentacao.ENTRADA) || update.documento().equals(TipoMovimentacao.SAIDA)) m.setDocumento(update.documento());
         MovimentacaoMapper.merge(m, update);
         movimentacaoRepository.saveAndFlush(m);
         return MovimentacaoMapper.toResponse(m);
     }
+
+    public List<Movimentacao> filtrarPorTipoMovimento(TipoMovimentacao tipo) {
+        return movimentacoes.stream()
+            .filter(m -> m.getTipoMovimento() == tipo)
+            .toList();
+    }
+
+    public List<Movimentacao> filtrarPorPeriodo(LocalDate inicio, LocalDate fim) {
+    return movimentacoes.stream()
+            .filter(m -> !m.getDataMovimento().isBefore(inicio) &&
+                         !m.getDataMovimento().isAfter(fim))
+            .toList();
+}
 
 }

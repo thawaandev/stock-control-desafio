@@ -1,6 +1,7 @@
 package com.thawanlc.desafio_vosource.entity;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 
 import jakarta.persistence.Column;
@@ -58,5 +59,11 @@ public class Product {
         }
     }
 
-    
+    public List<Movimentacao> getMov() { 
+
+        if (mov == null)
+            return new ArrayList<>();
+
+        return mov;
+    }
 }

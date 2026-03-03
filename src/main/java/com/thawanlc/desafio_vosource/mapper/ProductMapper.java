@@ -1,9 +1,12 @@
 package com.thawanlc.desafio_vosource.mapper;
 
+
+import org.springframework.stereotype.Component;
+
 import com.thawanlc.desafio_vosource.dto.ProductResponse;
 import com.thawanlc.desafio_vosource.dto.ProductUpdate;
 import com.thawanlc.desafio_vosource.entity.Product;
-
+@Component
 public class ProductMapper {
     
     public static ProductResponse toResponse(Product p) {
@@ -28,6 +31,7 @@ public class ProductMapper {
             entity.setQuantidadeMinima(update.quantidadeMinima());
         }
     }
+
 
 
     

@@ -12,7 +12,6 @@ import com.thawanlc.desafio_vosource.dto.ProductRequest;
 import com.thawanlc.desafio_vosource.dto.ProductResponse;
 import com.thawanlc.desafio_vosource.dto.ProductUpdate;
 import com.thawanlc.desafio_vosource.entity.Product;
-import com.thawanlc.desafio_vosource.entity.User;
 import com.thawanlc.desafio_vosource.service.ProductService;
 
 import jakarta.validation.Valid;
@@ -33,8 +32,8 @@ public class ProductController {
     private ProductService productService;
 
     @PostMapping
-    public ResponseEntity<Void> saveProduct(User userId, @RequestBody ProductRequest request, int saldoInicial) {
-        productService.saveProduct(userId, request, saldoInicial);
+    public ResponseEntity<Void> saveProduct(@RequestBody ProductRequest request) {
+        productService.saveProduct(request);
         return ResponseEntity.status(HttpStatus.CREATED).build();
     }
 
@@ -45,7 +44,7 @@ public class ProductController {
 
     @PutMapping("/{id}/atualizar")
     public ProductResponse attProduct(@PathVariable Long id, @Valid ProductUpdate update) {
-        return productService.att(id, update);
+        return productService.atualizarProduto(id, update);
     }
     
     

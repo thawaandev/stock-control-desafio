@@ -2,6 +2,7 @@ package com.thawanlc.desafio_vosource.service;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.stream.Collectors;
 
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
@@ -26,18 +27,13 @@ public class ProductService {
     
     private final ProductRepository productRepository;
     private final MovimentacaoRepository movimentacaoRepository;
-
     public ProductService(ProductRepository productRepository, MovimentacaoRepository movimentacaoRepository, MovimentacaoService movimentacaoService) {
         this.productRepository = productRepository;
         this.movimentacaoRepository = movimentacaoRepository;
-    }
+     }
 
     @PreAuthorize("hasRole('GERENTE')")
-    public ProductResponse saveProduct(User user, @Valid ProductRequest request, int saldoInicial) {
-
-        if(user.getRole() != Role.GERENTE) {
-            throw new RuntimeException("Sem permissão suficiente.");
-        }
+    public ProductResponse saveProduct(@Valid ProductRequest request) {
 
         if(productRepository.existsByCodigoBarras(request.codigoBarras())) {
             throw new RuntimeException("Código de Barras já cadastrado");
@@ -47,13 +43,12 @@ public class ProductService {
             throw new RuntimeException("Saldo inicial não pode ser menor que quantidade mínima");
         }
 
-        
 
         Product p = new Product();
         p.setNome(request.nome());
         p.setCodigoBarras(request.codigoBarras());
         p.setQuantidadeMinima(request.quantidadeMinima());
-        p.setarSaldoInicial(saldoInicial);
+        p.setarSaldoInicial(request.saldoInicial());
         p.setDataCriacao(LocalDate.now());
 
         if(p.getSaldoInicial() > 0) {
@@ -72,7 +67,7 @@ public class ProductService {
         return ProductMapper.toResponse(p);
     }
 
-    public ProductResponse att(Long id, @Valid ProductUpdate request) {
+    public ProductResponse atualizarProduto(Long id, @Valid ProductUpdate request) {
         Product product = productRepository.findById(id).orElseThrow(
             () -> new IllegalArgumentException("Product ID not founder" + id));
 
@@ -86,15 +81,27 @@ public class ProductService {
     }
 
     @PreAuthorize("hasRole('GERENTE')")
-    public ProductResponse lancarSaldoInicial(User user, Long id, @Valid ProductUpdate update, int saldoInicial) {
+    public ProductResponse lancarSaldoInicial(User user, int saldoInicial) {
 
-        Product product = productRepository.findById(id).orElseThrow(
-            () -> new RuntimeException("Produto: " + id + " não encontrado"));
+        if(!Role.GERENTE.equals(user.getRole())) {
+            throw new RuntimeException("Sem permissão suficiente.");
+        }
+
+        Product product = productRepository.findById(user.getId()).orElseThrow(
+            () -> new RuntimeException("Produto: " + user.getId() + " não encontrado"));
 
         product.setarSaldoInicial(saldoInicial);
         product = productRepository.saveAndFlush(product);
         return ProductMapper.toResponse(product);
     }
+
+    public List<Product> filtrarPorNome(List<Product> product, String nome) {
+        return product.stream()
+            .filter(p -> p.getNome().toLowerCase().contains(nome.toLowerCase()))
+            .collect(Collectors.toList());
+    }
+
+
 
 
 
